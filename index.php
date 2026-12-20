@@ -1,0 +1,159 @@
+<?php
+session_start();
+require_once __DIR__ . '/controllers/ordercontroller.php';
+require_once __DIR__ . '/models/product.php';
+require_once __DIR__ . '/models/order.php';
+
+if (isset($_GET['logout'])) {
+    $_SESSION = [];
+    session_destroy();
+    header("Location: index.php");
+    exit;
+}
+
+$controller = new OrderController();
+$flash = $controller->handleRequest();
+
+$productModel = new Product();
+$orderModel = new Order();
+
+$user = $_SESSION['user'] ?? null;
+$page = $_GET['page'] ?? 'dashboard';
+$cartCount = array_sum($_SESSION['cart'] ?? []);
+
+$avatarSrc = (!empty($user['foto']) && file_exists(__DIR__ . '/uploads/profiles/' . $user['foto']))
+    ? 'uploads/profiles/' . rawurlencode($user['foto'])
+    : '';
+
+$userInitial = $user ? strtoupper(substr($user['nama_lengkap'], 0, 2)) : '';
+$e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF-8');
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusMerch - Sistem Penjualan & Pre-Order Kampus</title>
+    <link rel="stylesheet" href="assets/style.css?v=6">
+</head>
+<body>
+
+<div class="app-layout">
+    <!-- SIDEBAR KIRI -->
+    <aside class="sidebar">
+        <div>
+            <div class="brand-box">
+                <div style="overflow: hidden;">
+                    <span class="brand-title">CampusMerch</span>
+                    <span class="brand-sub">Penjualan &bull; Pre-Order</span>
+                </div>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li>
+                    <a href="index.php?page=dashboard" class="<?= $page === 'dashboard' ? 'active' : '' ?>">
+                        &#127968; Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="index.php?page=katalog" class="<?= $page === 'katalog' ? 'active' : '' ?>">
+                        &#128230; Katalog Merchandise
+                    </a>
+                </li>
+                <?php if (!$user || $user['role'] === 'mahasiswa'): ?>
+                <li>
+                    <a href="index.php?page=keranjang" class="<?= $page === 'keranjang' ? 'active' : '' ?>">
+                        &#128722; Keranjang (<?= $cartCount ?>)
+                    </a>
+                </li>
+                <li>
+                    <a href="index.php?page=pesanan" class="<?= $page === 'pesanan' ? 'active' : '' ?>">
+                        &#128179; Pesanan & Pembayaran
+                    </a>
+                </li>
+                <?php endif; ?>
+                <?php if ($user && $user['role'] === 'admin'): ?>
+                <li>
+                    <a href="index.php?page=admin" class="<?= $page === 'admin' ? 'active' : '' ?>">
+                        &#9881; Panel Admin Merch
+                    </a>
+                </li>
+                <?php endif; ?>
+                <?php if ($user): ?>
+                <li>
+                    <a href="index.php?page=profil" class="<?= $page === 'profil' ? 'active' : '' ?>">
+                        &#128100; Pengaturan Profil
+                    </a>
+                </li>
+                <?php endif; ?>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-illustration">
+                <strong style="color:#93c5fd; display:block; margin-bottom:4px;">BEM & Store Kampus</strong>
+                Sistem Pre-Order & Penjualan Merchandise Resmi
+            </div>
+
+            <?php if ($user): ?>
+                <a href="index.php?logout=1" class="btn btn-outline btn-block btn-sm">&#10162; Logout</a>
+            <?php else: ?>
+                <a href="index.php?page=auth" class="btn btn-primary btn-block btn-sm">Login / Daftar</a>
+            <?php endif; ?>
+        </div>
+    </aside>
+
+    <!-- KONTEN UTAMA KANAN -->
+    <main class="main-content">
+        <!-- TOPBAR -->
+        <div class="topbar">
+            <form method="GET" action="index.php" class="search-box">
+                <input type="hidden" name="page" value="katalog">
+                <input type="text" name="q" value="<?= $e($_GET['q'] ?? '') ?>" placeholder="&#128269; Cari merchandise atau produk PO...">
+            </form>
+
+            <?php if ($user): ?>
+                <a href="index.php?page=profil" class="user-pill" style="text-decoration: none;" title="Buka Pengaturan Profil">
+                    <?php if ($avatarSrc !== ''): ?>
+                        <img src="<?= $e($avatarSrc) ?>" alt="Avatar" class="avatar-circle" style="object-fit: cover;">
+                    <?php else: ?>
+                        <div class="avatar-circle"><?= $e($userInitial) ?></div>
+                    <?php endif; ?>
+                    <div class="user-meta">
+                        <strong><?= $e($user['nama_lengkap']) ?></strong>
+                        <span><?= $user['role'] === 'admin' ? 'Administrator' : 'NIM: ' . $e($user['nim']) ?></span>
+                    </div>
+                </a>
+            <?php else: ?>
+                <a href="index.php?page=auth" class="btn btn-primary btn-sm">Login Mahasiswa / Admin</a>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($flash): ?>
+            <div class="alert <?= $flash['status'] ? 'alert-success' : 'alert-danger' ?>">
+                <?php if (isset($flash['kode_order'])): ?>
+                    <strong>Order Berhasil Dibuat!</strong> Kode Order: <b><?= $e($flash['kode_order']) ?></b> |
+                    Total Tagihan: <b>Rp <?= number_format((float)$flash['total_harga'], 0, ',', '.') ?></b>.<br>
+                    Silakan transfer ke <b>BCA 1234567890 (a.n. BEM Kampus)</b> lalu unggah bukti transfer di menu <b>Pesanan & Pembayaran</b>.
+                <?php else: ?>
+                    <?= $e($flash['message'] ?? '') ?>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+
+        <?php
+        if ($page === 'auth' && !$user) {
+            include __DIR__ . '/views/auth.php';
+        } elseif ($page === 'admin' && $user && $user['role'] === 'admin') {
+            include __DIR__ . '/views/admin.php';
+        } elseif ($page === 'profil' && $user) {
+            include __DIR__ . '/views/profil.php';
+        } else {
+            include __DIR__ . '/views/katalog.php';
+        }
+        ?>
+    </main>
+</div>
+
+</body>
+</html>
