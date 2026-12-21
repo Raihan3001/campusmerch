@@ -101,7 +101,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                 <table>
                     <thead>
                         <tr>
-                            <th>Kode & Item</th>
+                            <th>Kode &amp; Item</th>
                             <th>Status</th>
                             <th>Total</th>
                         </tr>
@@ -212,12 +212,39 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
             $persen = ($p['target_kuota_po'] > 0) ? min(100, round(($p['kuota_terkumpul'] / $p['target_kuota_po']) * 100)) : 0;
 
             $fotoUrl = '';
-            if (!empty($p['foto']) && file_exists(__DIR__ . '/../uploads/products/' . $p['foto'])) {
-                $fotoUrl = 'uploads/products/' . rawurlencode($p['foto']);
-            } elseif (stripos((string)$p['nama_produk'], 'Hoodie') !== false && file_exists(__DIR__ . '/../assets/hoodie.jpg')) {
-                $fotoUrl = 'assets/hoodie.jpg';
-            } elseif (stripos((string)$p['nama_produk'], 'Lanyard') !== false && file_exists(__DIR__ . '/../assets/lanyard.jpg')) {
-                $fotoUrl = 'assets/lanyard.jpg';
+            $namaFileFoto = !empty($p['foto']) ? basename((string)$p['foto']) : '';
+
+            // 1. Cek di folder uploads/products/ (aman meski di DB tersimpan path lengkap)
+            if ($namaFileFoto !== '' && file_exists(__DIR__ . '/../uploads/products/' . $namaFileFoto)) {
+                $fotoUrl = 'uploads/products/' . rawurlencode($namaFileFoto);
+            }
+            // 2. Jika file tersimpan langsung di folder assets/
+            elseif ($namaFileFoto !== '' && file_exists(__DIR__ . '/../assets/' . $namaFileFoto)) {
+                $fotoUrl = 'assets/' . rawurlencode($namaFileFoto);
+            }
+            // 3. Fallback otomatis berdasarkan nama produk & berbagai ekstensi gambar
+            else {
+                $namaLower = strtolower((string)$p['nama_produk']);
+                $kandidat = [];
+
+                if (strpos($namaLower, 'kaos') !== false) {
+                    $kandidat = ['kaos'];
+                } elseif (strpos($namaLower, 'hoodie') !== false) {
+                    $kandidat = ['hoodie'];
+                } elseif (strpos($namaLower, 'lanyard') !== false) {
+                    $kandidat = ['lanyard'];
+                } elseif (strpos($namaLower, 'pdh') !== false) {
+                    $kandidat = ['pdh', 'kemeja_pdh'];
+                }
+
+                foreach ($kandidat as $nama) {
+                    foreach (['jpg', 'jpeg', 'png', 'webp'] as $ext) {
+                        if (file_exists(__DIR__ . '/../assets/' . $nama . '.' . $ext)) {
+                            $fotoUrl = 'assets/' . $nama . '.' . $ext;
+                            break 2;
+                        }
+                    }
+                }
             }
         ?>
         <div class="card product-card">
@@ -273,13 +300,30 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                             </div>
                             <div class="form-row">
                                 <div class="form-col">
+                                    <label class="form-label">Metode Pengambilan</label>
                                     <select name="metode_ambil">
                                         <option value="ambil_kampus">Ambil di Kampus</option>
                                         <option value="kirim_kurir">Kirim Kurir</option>
                                     </select>
                                 </div>
-                                <div class="form-col-2">
-                                    <input type="text" name="alamat_pengiriman" placeholder="Alamat (jika kirim kurir)">
+                                <div class="form-col">
+                                    <label class="form-label">Metode Pembayaran</label>
+                                    <select name="metode_bayar" required>
+                                        <option value="qris">QRIS (Semua Bank / E-Wallet)</option>
+                                        <optgroup label="Virtual Account">
+                                            <option value="va_bca">Virtual Account BCA</option>
+                                            <option value="va_mandiri">Virtual Account Mandiri</option>
+                                            <option value="va_bni">Virtual Account BNI</option>
+                                            <option value="va_bri">Virtual Account BRI</option>
+                                        </optgroup>
+                                        <option value="dana">DANA</option>
+                                        <option value="tunai">Tunai (Bayar di Sekretariat)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-col">
+                                    <input type="text" name="alamat_pengiriman" placeholder="Alamat (wajib jika pilih Kirim Kurir)">
                                 </div>
                             </div>
                             <div class="form-row" style="margin-bottom: 0;">
@@ -288,7 +332,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                             </div>
                         </form>
                     <?php elseif (!$user): ?>
-                        <a href="index.php?page=auth" class="btn btn-primary btn-block">Lihat Detail & Pilih Ukuran (Login)</a>
+                        <a href="index.php?page=auth" class="btn btn-primary btn-block">Lihat Detail &amp; Pilih Ukuran (Login)</a>
                     <?php endif; ?>
                 </div>
             </div>
@@ -414,20 +458,37 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                         </tbody>
                     </table>
                 </div>
-                <form method="POST" class="form-row" onsubmit="const btn = this.querySelector('button[type=submit]'); if (btn) setTimeout(() => btn.disabled = true, 0);">
+                <form method="POST" onsubmit="const btn = this.querySelector('button[type=submit]'); if (btn) setTimeout(() => btn.disabled = true, 0);">
                     <input type="hidden" name="action" value="checkout_cart">
-                    <div class="form-col">
-                        <select name="metode_ambil">
-                            <option value="ambil_kampus">Ambil di Sekretariat Kampus</option>
-                            <option value="kirim_kurir">Kirim Kurir</option>
-                        </select>
+                    <div class="form-row">
+                        <div class="form-col">
+                            <select name="metode_ambil">
+                                <option value="ambil_kampus">Ambil di Sekretariat Kampus</option>
+                                <option value="kirim_kurir">Kirim Kurir</option>
+                            </select>
+                        </div>
+                        <div class="form-col">
+                            <select name="metode_bayar" required>
+                                <option value="qris">QRIS (Semua Bank / E-Wallet)</option>
+                                <optgroup label="Virtual Account">
+                                    <option value="va_bca">Virtual Account BCA</option>
+                                    <option value="va_mandiri">Virtual Account Mandiri</option>
+                                    <option value="va_bni">Virtual Account BNI</option>
+                                    <option value="va_bri">Virtual Account BRI</option>
+                                </optgroup>
+                                <option value="dana">DANA</option>
+                                <option value="tunai">Tunai (Bayar di Sekretariat)</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="form-col-2">
-                        <input type="text" name="alamat_pengiriman" placeholder="Alamat pengiriman (wajib jika pilih Kirim Kurir)">
-                    </div>
-                    <div class="form-col" style="text-align: right;">
-                        <span style="margin-right:10px; font-weight:bold;">Total: Rp <?= number_format($grandTotal, 0, ',', '.') ?></span>
-                        <button type="submit" class="btn btn-success btn-sm">Checkout Semua</button>
+                    <div class="form-row" style="align-items: center; margin-bottom: 0;">
+                        <div class="form-col-2">
+                            <input type="text" name="alamat_pengiriman" placeholder="Alamat pengiriman (wajib jika pilih Kirim Kurir)">
+                        </div>
+                        <div class="form-col" style="text-align: right;">
+                            <span style="margin-right:10px; font-weight:bold;">Total: Rp <?= number_format($grandTotal, 0, ',', '.') ?></span>
+                            <button type="submit" class="btn btn-success btn-sm">Checkout Semua</button>
+                        </div>
                     </div>
                 </form>
             </div>
@@ -436,8 +497,8 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
 
 <?php elseif ($page === 'pesanan'): ?>
     <div class="page-header">
-        <h2>Pesanan & Pembayaran</h2>
-        <p>Unggah bukti transfer dan pantau progres produksi Pre-Order hingga barang siap diambil</p>
+        <h2>Pesanan &amp; Pembayaran</h2>
+        <p>Ikuti instruksi pembayaran sesuai metode yang dipilih dan pantau progres Pre-Order hingga siap diambil</p>
     </div>
 
     <?php if (!$user || $user['role'] !== 'mahasiswa'): ?>
@@ -448,11 +509,22 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
             </div>
         </div>
     <?php else: ?>
+        <?php
+        $infoBayarMap = [
+            'qris'       => ['label' => 'QRIS CampusMerch',        'detail' => 'Scan QRIS lalu unggah bukti bayar'],
+            'va_bca'     => ['label' => 'BCA Virtual Account',     'detail' => ''],
+            'va_mandiri' => ['label' => 'Mandiri Virtual Account', 'detail' => ''],
+            'va_bni'     => ['label' => 'BNI Virtual Account',     'detail' => ''],
+            'va_bri'     => ['label' => 'BRI Virtual Account',     'detail' => ''],
+            'dana'       => ['label' => 'DANA',                    'detail' => '0812-3456-7890 a.n. Bendahara BEM'],
+            'tunai'      => ['label' => 'Tunai',                   'detail' => 'Bayar langsung di Sekretariat Kampus'],
+        ];
+        ?>
         <div class="card">
             <div class="card-header">
                 <div>
                     <h4>Riwayat Transaksi Saya</h4>
-                    <small>Transfer ke BCA 1234567890 (a.n. BEM Kampus) lalu unggah bukti bayar</small>
+                    <small>Selesaikan pembayaran sesuai instruksi pada masing-masing pesanan (QRIS, VA, DANA, atau Tunai)</small>
                 </div>
                 <span class="badge badge-pill-orange">&bull; <?= count($myOrders) ?> Order</span>
             </div>
@@ -476,22 +548,50 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                             $statusBadge = in_array($o['status_pesanan'], ['Dibatalkan', 'dibatalkan', 'ditolak'], true)
                                 ? 'badge-danger'
                                 : ($o['status_pesanan'] === 'Selesai' ? 'badge-ready' : 'badge-info');
+                            $mb   = $o['metode_bayar'] ?? 'qris';
+                            $info = $infoBayarMap[$mb] ?? $infoBayarMap['qris'];
                         ?>
                         <tr>
                             <td><b style="color:#fff;"><?= $e($o['kode_order']) ?></b></td>
                             <td><?= $e($o['rincian_item']) ?></td>
-                            <td><small class="text-muted"><?= $o['metode_ambil'] === 'ambil_kampus' ? 'Ambil di Kampus' : 'Kirim Kurir' ?></small></td>
+                            <td>
+                                <small class="text-muted" style="display:block;"><?= $o['metode_ambil'] === 'ambil_kampus' ? 'Ambil di Kampus' : 'Kirim Kurir' ?></small>
+                                <small style="color:#60a5fa;"><?= $e($info['label']) ?></small>
+                            </td>
                             <td><b>Rp <?= number_format($o['total_harga'], 0, ',', '.') ?></b></td>
                             <td><span class="badge <?= $statusBadge ?>">&bull; <?= $e($o['status_pesanan']) ?></span></td>
                             <td>
                                 <?php if ($o['status_bayar'] === 'BelumBayar' || $o['status_bayar'] === 'Ditolak' || $o['status_bayar'] === 'menunggu_bayar'): ?>
+                                    <!-- Instruksi sesuai metode bayar -->
+                                    <div style="margin-bottom: 6px; font-size: 0.82rem;">
+                                        <strong><?= $e($info['label']) ?></strong><br>
+                                        <?php if (!empty($o['nomor_va'])): ?>
+                                            <div style="display:inline-flex; align-items:center; gap:6px; margin-top:2px;">
+                                                <code style="background:#1a253b; color:#60a5fa; padding:2px 6px; border-radius:4px;">
+                                                    <?= $e($o['nomor_va']) ?>
+                                                </code>
+                                                <button type="button" class="btn btn-outline btn-sm" style="padding:1px 6px; font-size:0.72rem;"
+                                                    onclick="navigator.clipboard.writeText('<?= $e($o['nomor_va']) ?>'); this.textContent='Tersalin'; setTimeout(() => this.textContent='Salin', 1500);">
+                                                    Salin
+                                                </button>
+                                            </div>
+                                        <?php elseif ($mb === 'qris'): ?>
+                                            <a href="assets/qris.jpeg" target="_blank" style="color:#60a5fa; text-decoration:underline;">Lihat Gambar QRIS</a>
+                                        <?php else: ?>
+                                            <span class="text-muted"><?= $e($info['detail']) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+
                                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                        <form method="POST" enctype="multipart/form-data" class="inline-form">
-                                            <input type="hidden" name="action" value="upload_bukti">
-                                            <input type="hidden" name="kode_order" value="<?= $e($o['kode_order']) ?>">
-                                            <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.webp,.pdf" style="max-width:170px;" required>
-                                            <button type="submit" class="btn btn-success btn-sm">Upload</button>
-                                        </form>
+                                        <?php if ($mb !== 'tunai'): ?>
+                                            <form method="POST" enctype="multipart/form-data" class="inline-form">
+                                                <input type="hidden" name="action" value="upload_bukti">
+                                                <input type="hidden" name="kode_order" value="<?= $e($o['kode_order']) ?>">
+                                                <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.webp,.pdf" style="max-width:170px;" required>
+                                                <button type="submit" class="btn btn-success btn-sm">Upload</button>
+                                            </form>
+                                        <?php endif; ?>
+
                                         <?php if ($o['status_pesanan'] === 'MenungguPembayaran' || $o['status_pesanan'] === 'menunggu_bayar'): ?>
                                             <form method="POST" action="index.php?page=pesanan" style="display:inline;" onsubmit="return confirm('Yakin ingin membatalkan pesanan ini?');">
                                                 <input type="hidden" name="action" value="cancel_order">
@@ -500,14 +600,16 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                                             </form>
                                         <?php endif; ?>
                                     </div>
-                                <?php elseif ($o['status_pesanan'] === 'SiapDiambilDikirim'): ?>
-                                    <form method="POST">
-                                        <input type="hidden" name="action" value="terima_barang">
-                                        <input type="hidden" name="order_id" value="<?= (int)$o['id'] ?>">
-                                        <button type="submit" class="btn btn-primary btn-sm">Konfirmasi Barang Diterima</button>
-                                    </form>
+                                <?php elseif ($o['status_bayar'] === 'Lunas'): ?>
+                                    <span class="badge badge-ready">&check; Lunas</span>
+                                    <?php if (!empty($o['bukti_bayar'])): ?>
+                                        <a href="uploads/payments/<?= $e(rawurlencode($o['bukti_bayar'])) ?>" target="_blank" class="btn btn-outline btn-sm" style="margin-left:6px;">Lihat Bukti</a>
+                                    <?php endif; ?>
                                 <?php else: ?>
-                                    <span class="text-muted">Status Bayar: <b><?= $e($o['status_bayar']) ?></b></span>
+                                    <span class="badge badge-info">&bull; <?= $e($o['status_bayar']) ?></span>
+                                    <?php if (!empty($o['bukti_bayar'])): ?>
+                                        <a href="uploads/payments/<?= $e(rawurlencode($o['bukti_bayar'])) ?>" target="_blank" class="btn btn-outline btn-sm" style="margin-left:6px;">Lihat Bukti</a>
+                                    <?php endif; ?>
                                 <?php endif; ?>
                             </td>
                         </tr>

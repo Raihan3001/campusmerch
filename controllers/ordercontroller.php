@@ -83,7 +83,8 @@ class OrderController {
                 $user['id'],
                 $_POST['metode_ambil'] ?? 'ambil_kampus',
                 trim($_POST['alamat_pengiriman'] ?? ''),
-                $items
+                $items,
+                $_POST['metode_bayar'] ?? 'qris'
             );
         }
 
@@ -106,7 +107,8 @@ class OrderController {
                 $user['id'],
                 $_POST['metode_ambil'] ?? 'ambil_kampus',
                 trim($_POST['alamat_pengiriman'] ?? ''),
-                $items
+                $items,
+                $_POST['metode_bayar'] ?? 'qris'
             );
             if (!empty($res['status'])) {
                 unset($_SESSION['cart']);

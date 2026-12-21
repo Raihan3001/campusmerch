@@ -14,11 +14,34 @@ $mode = $_GET['mode'] ?? 'login';
         padding: 28px;
         box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
     }
+    .auth-brand {
+        text-align: center;
+        margin-bottom: 18px;
+    }
+    .auth-logo {
+        width: 68px;
+        height: 68px;
+        object-fit: contain;
+        border-radius: 12px;
+        margin-bottom: 8px;
+    }
+    .auth-brand-name {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #f8fafc;
+        margin: 0;
+    }
+    .auth-brand-sub {
+        font-size: 0.8rem;
+        color: #94a3b8;
+        margin-top: 2px;
+    }
     .auth-header {
         font-size: 1.25rem;
         font-weight: 700;
         color: #f8fafc;
-        padding-bottom: 16px;
+        text-align: center;
+        padding-bottom: 14px;
         margin-bottom: 20px;
         border-bottom: 1px solid #1e293b;
     }
@@ -117,6 +140,11 @@ $mode = $_GET['mode'] ?? 'login';
 <div class="auth-container">
     <!-- FORM LOGIN -->
     <div id="loginBox" class="auth-card" style="display: <?= $mode === 'register' ? 'none' : 'block' ?>;">
+        <div class="auth-brand">
+            <img src="assets/logo.png" alt="Logo CampusMerch" class="auth-logo">
+            <p class="auth-brand-name">CampusMerch</p>
+            <p class="auth-brand-sub">Penjualan &bull; Pre-Order Merchandise Kampus</p>
+        </div>
         <div class="auth-header">Login Akun</div>
 
         <form method="POST" action="index.php?page=auth" autocomplete="off">
@@ -154,6 +182,11 @@ $mode = $_GET['mode'] ?? 'login';
 
     <!-- FORM DAFTAR (REGISTER) -->
     <div id="registerBox" class="auth-card" style="display: <?= $mode === 'register' ? 'block' : 'none' ?>;">
+        <div class="auth-brand">
+            <img src="assets/logo.png" alt="Logo CampusMerch" class="auth-logo">
+            <p class="auth-brand-name">CampusMerch</p>
+            <p class="auth-brand-sub">Penjualan &bull; Pre-Order Merchandise Kampus</p>
+        </div>
         <div class="auth-header">Daftar Akun Mahasiswa</div>
 
         <form method="POST" action="index.php?page=auth" autocomplete="off">

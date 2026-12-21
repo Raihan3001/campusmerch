@@ -53,8 +53,9 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusMerch - Sistem Penjualan & Pre-Order Kampus</title>
-    <link rel="stylesheet" href="assets/style.css?v=7">
+    <title>Campus Merch - Sistem Penjualan &amp; Pre-Order Kampus</title>
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 
@@ -63,8 +64,9 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
     <aside class="sidebar">
         <div>
             <div class="brand-box">
+                <img src="assets/logo.png" alt="Logo Campus Merch" class="sidebar-logo-img">
                 <div style="overflow: hidden;">
-                    <span class="brand-title">CampusMerch</span>
+                    <span class="brand-title">Campus Merch</span>
                     <span class="brand-sub">Penjualan &bull; Pre-Order</span>
                 </div>
             </div>
@@ -88,7 +90,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                 </li>
                 <li>
                     <a href="index.php?page=pesanan" class="<?= $page === 'pesanan' ? 'active' : '' ?>">
-                        &#128179; Pesanan & Pembayaran
+                        &#128179; Pesanan &amp; Pembayaran
                     </a>
                 </li>
                 <?php endif; ?>
@@ -154,9 +156,27 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
         <?php if ($flash): ?>
             <div class="alert <?= $flash['status'] ? 'alert-success' : 'alert-danger' ?>">
                 <?php if (isset($flash['kode_order'])): ?>
+                    <?php
+                    $mbFlash = $flash['metode_bayar'] ?? 'qris';
+                    $labelFlash = [
+                        'qris'       => 'QRIS Campus Merch',
+                        'va_bca'     => 'BCA Virtual Account',
+                        'va_mandiri' => 'Mandiri Virtual Account',
+                        'va_bni'     => 'BNI Virtual Account',
+                        'va_bri'     => 'BRI Virtual Account',
+                        'dana'       => 'DANA (0812-3456-7890 a.n. Bendahara BEM)',
+                        'tunai'      => 'Tunai di Sekretariat Kampus',
+                    ][$mbFlash] ?? 'QRIS Campus Merch';
+                    ?>
                     <strong>Order Berhasil Dibuat!</strong> Kode Order: <b><?= $e($flash['kode_order']) ?></b> |
                     Total Tagihan: <b>Rp <?= number_format((float)$flash['total_harga'], 0, ',', '.') ?></b>.<br>
-                    Silakan transfer ke <b>BCA 1234567890 (a.n. BEM Kampus)</b> lalu unggah bukti transfer di menu <b>Pesanan & Pembayaran</b>.
+                    <?php if (!empty($flash['nomor_va'])): ?>
+                        Silakan bayar ke <b><?= $e($labelFlash) ?></b> nomor VA <b><?= $e($flash['nomor_va']) ?></b> lalu unggah bukti bayar di menu <b>Pesanan &amp; Pembayaran</b>.
+                    <?php elseif ($mbFlash === 'tunai'): ?>
+                        Silakan selesaikan pembayaran secara <b><?= $e($labelFlash) ?></b> saat mengambil pesanan atau kunjungi sekretariat.
+                    <?php else: ?>
+                        Silakan bayar melalui <b><?= $e($labelFlash) ?></b> lalu unggah bukti pembayaran di menu <b>Pesanan &amp; Pembayaran</b>.
+                    <?php endif; ?>
                 <?php else: ?>
                     <?= $e($flash['message'] ?? '') ?>
                 <?php endif; ?>

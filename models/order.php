@@ -20,10 +20,38 @@ class Order extends BaseModel {
         }
     }
 
-    // [PBO - TRANSACTIONAL BEHAVIOR] Membuat pesanan baru beserta detail item & update kuota/stok
-    public function createOrder(int $userId, string $metodeAmbil, string $alamat, array $items): array {
+    // [PBO - ENCAPSULATION] Membuat nomor Virtual Account unik otomatis berdasarkan bank
+    private function generateNomorVA(string $metodeBayar): ?string {
+        $prefixMap = [
+            'va_bca'     => '88010',
+            'va_mandiri' => '89020',
+            'va_bni'     => '98810',
+            'va_bri'     => '26215',
+        ];
+
+        if (!isset($prefixMap[$metodeBayar])) {
+            return null;
+        }
+
+        // Contoh hasil: 8801026122148392
+        return $prefixMap[$metodeBayar] . date('ymd') . str_pad((string)random_int(0, 99999), 5, '0', STR_PAD_LEFT);
+    }
+
+    // [PBO - TRANSACTIONAL BEHAVIOR] Membuat pesanan baru beserta detail item, metode bayar & update kuota/stok
+    public function createOrder(
+        int $userId,
+        string $metodeAmbil,
+        string $alamat,
+        array $items,
+        string $metodeBayar = 'qris'
+    ): array {
         if (empty($items)) {
             return ['status' => false, 'message' => 'Keranjang pesanan masih kosong.'];
+        }
+
+        $allowedMetode = ['qris', 'va_bca', 'va_mandiri', 'va_bni', 'va_bri', 'dana', 'tunai'];
+        if (!in_array($metodeBayar, $allowedMetode, true)) {
+            $metodeBayar = 'qris';
         }
 
         try {
@@ -68,31 +96,36 @@ class Order extends BaseModel {
             }
 
             $kodeOrder = ($this->isSchemaV2 ? 'INV-' : 'ORD-') . date('Ymd') . '-' . random_int(1000, 9999);
+            $nomorVa   = $this->generateNomorVA($metodeBayar);
 
             if ($this->isSchemaV2) {
                 $metodeDb = ($metodeAmbil === 'kirim_kurir' || $metodeAmbil === 'ekspedisi') ? 'ekspedisi' : 'ambil_kampus';
                 $stmtOrder = $this->conn->prepare("
-                    INSERT INTO {$this->table} (kode_invoice, user_id, total_bayar, metode_ambil, alamat_kirim, status)
-                    VALUES (:kode, :uid, :total, :metode, :alamat, 'menunggu_bayar')
+                    INSERT INTO {$this->table} (kode_invoice, user_id, total_bayar, metode_ambil, metode_bayar, nomor_va, alamat_kirim, status)
+                    VALUES (:kode, :uid, :total, :metode, :metode_bayar, :nomor_va, :alamat, 'menunggu_bayar')
                 ");
                 $stmtOrder->execute([
-                    ':kode'   => $kodeOrder,
-                    ':uid'    => $userId,
-                    ':total'  => $totalHarga,
-                    ':metode' => $metodeDb,
-                    ':alamat' => $metodeDb === 'ekspedisi' ? trim($alamat) : 'Ambil di Sekretariat Kampus'
+                    ':kode'         => $kodeOrder,
+                    ':uid'          => $userId,
+                    ':total'        => $totalHarga,
+                    ':metode'       => $metodeDb,
+                    ':metode_bayar' => $metodeBayar,
+                    ':nomor_va'     => $nomorVa,
+                    ':alamat'       => $metodeDb === 'ekspedisi' ? trim($alamat) : 'Ambil di Sekretariat Kampus'
                 ]);
             } else {
                 $stmtOrder = $this->conn->prepare("
-                    INSERT INTO {$this->table} (kode_order, user_id, total_harga, metode_ambil, alamat_pengiriman, status_pesanan, status_bayar)
-                    VALUES (:kode, :uid, :total, :metode, :alamat, 'MenungguPembayaran', 'BelumBayar')
+                    INSERT INTO {$this->table} (kode_order, user_id, total_harga, metode_ambil, metode_bayar, nomor_va, alamat_pengiriman, status_pesanan, status_bayar)
+                    VALUES (:kode, :uid, :total, :metode, :metode_bayar, :nomor_va, :alamat, 'MenungguPembayaran', 'BelumBayar')
                 ");
                 $stmtOrder->execute([
-                    ':kode'   => $kodeOrder,
-                    ':uid'    => $userId,
-                    ':total'  => $totalHarga,
-                    ':metode' => $metodeAmbil,
-                    ':alamat' => $metodeAmbil === 'kirim_kurir' ? trim($alamat) : 'Ambil di Sekretariat Kampus'
+                    ':kode'         => $kodeOrder,
+                    ':uid'          => $userId,
+                    ':total'        => $totalHarga,
+                    ':metode'       => $metodeAmbil,
+                    ':metode_bayar' => $metodeBayar,
+                    ':nomor_va'     => $nomorVa,
+                    ':alamat'       => $metodeAmbil === 'kirim_kurir' ? trim($alamat) : 'Ambil di Sekretariat Kampus'
                 ]);
             }
 
@@ -130,10 +163,12 @@ class Order extends BaseModel {
 
             $this->conn->commit();
             return [
-                'status'      => true,
-                'kode_order'  => $kodeOrder,
-                'total_harga' => $totalHarga,
-                'message'     => 'Pesanan berhasil dibuat.'
+                'status'       => true,
+                'kode_order'   => $kodeOrder,
+                'metode_bayar' => $metodeBayar,
+                'nomor_va'     => $nomorVa,
+                'total_harga'  => $totalHarga,
+                'message'      => 'Pesanan berhasil dibuat.'
             ];
         } catch (Exception $e) {
             if ($this->conn->inTransaction()) {
@@ -218,8 +253,22 @@ class Order extends BaseModel {
         }
     }
 
-    // Mengambil daftar pesanan (otomatis menyesuaikan kedua versi kolom)
+    // Mengambil daftar pesanan (otomatis membersihkan pesanan Dibatalkan & menyesuaikan kedua versi kolom)
     public function getOrders(?int $userId = null): array {
+        if ($this->isSchemaV2) {
+            $this->conn->exec("
+                DELETE FROM order_items
+                WHERE order_id IN (SELECT id FROM {$this->table} WHERE status IN ('dibatalkan', 'Dibatalkan'))
+            ");
+            $this->conn->exec("DELETE FROM {$this->table} WHERE status IN ('dibatalkan', 'Dibatalkan')");
+        } else {
+            $this->conn->exec("
+                DELETE FROM order_items
+                WHERE order_id IN (SELECT id FROM {$this->table} WHERE status_pesanan = 'Dibatalkan' OR status_bayar = 'Dibatalkan')
+            ");
+            $this->conn->exec("DELETE FROM {$this->table} WHERE status_pesanan = 'Dibatalkan' OR status_bayar = 'Dibatalkan'");
+        }
+
         $alias = $this->isSchemaV2
             ? "o.kode_invoice AS kode_order, o.total_bayar AS total_harga, o.alamat_kirim AS alamat_pengiriman, o.status AS status_pesanan, o.status AS status_bayar,"
             : "";
@@ -294,7 +343,7 @@ class Order extends BaseModel {
 
             $stmt = $this->conn->prepare($sql);
             $stmt->execute($params);
-            return ['status' => true, 'message' => 'Bukti transfer berhasil diunggah. Menunggu verifikasi Admin.'];
+            return ['status' => true, 'message' => 'Bukti pembayaran berhasil diunggah. Menunggu verifikasi Admin.'];
         }
         return ['status' => false, 'message' => 'Gagal mengunggah bukti pembayaran.'];
     }
