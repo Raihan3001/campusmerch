@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 21, 2026 at 03:49 PM
+-- Generation Time: Dec 21, 2026 at 05:11 PM
 -- Server version: 8.0.30
 -- PHP Version: 8.3.26
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Database: `db_campusmerch`
+-- Database: `campus_merch`
 --
 
 -- --------------------------------------------------------
@@ -29,16 +29,16 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `orders` (
   `id` int NOT NULL,
-  `kode_order` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kode_order` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `user_id` int NOT NULL,
-  `metode_ambil` enum('ambil_kampus','kirim_kurir') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `metode_ambil` enum('ambil_kampus','kirim_kurir') COLLATE utf8mb4_unicode_ci NOT NULL,
   `metode_bayar` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'qris',
-  `nomor_va` varchar(30) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `alamat_pengiriman` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `nomor_va` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `alamat_pengiriman` text COLLATE utf8mb4_unicode_ci,
   `total_harga` decimal(12,2) NOT NULL,
-  `bukti_bayar` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status_bayar` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BelumBayar',
-  `status_pesanan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MenungguPembayaran',
+  `bukti_bayar` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status_bayar` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'BelumBayar',
+  `status_pesanan` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'MenungguPembayaran',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -47,8 +47,7 @@ CREATE TABLE `orders` (
 --
 
 INSERT INTO `orders` (`id`, `kode_order`, `user_id`, `metode_ambil`, `metode_bayar`, `nomor_va`, `alamat_pengiriman`, `total_harga`, `bukti_bayar`, `status_bayar`, `status_pesanan`, `created_at`) VALUES
-(7, 'ORD-20261221-9180', 8, 'ambil_kampus', 'qris', NULL, 'Ambil di Sekretariat Kampus', '100000.00', 'PAY_ORD-20261221-9180_7beb47c1.png', 'Lunas', 'DiprosesProduksi', '2026-12-21 12:14:30'),
-(8, 'ORD-20261221-6517', 9, 'ambil_kampus', 'qris', NULL, 'Ambil di Sekretariat Kampus', '25000.00', 'PAY_ORD-20261221-6517_d8b2dafa.png', 'Lunas', 'DiprosesProduksi', '2026-12-21 12:27:22');
+(2, 'ORD-20261221-4564', 3, 'ambil_kampus', 'qris', NULL, 'Ambil di Sekretariat Kampus', '100000.00', 'PAY_ORD-20261221-4564_1fc4363e.png', 'Lunas', 'DiprosesProduksi', '2026-12-21 16:54:23');
 
 -- --------------------------------------------------------
 
@@ -69,8 +68,7 @@ CREATE TABLE `order_items` (
 --
 
 INSERT INTO `order_items` (`id`, `order_id`, `variant_id`, `qty`, `subtotal`) VALUES
-(5, 7, 6, 1, '100000.00'),
-(6, 8, 4, 1, '25000.00');
+(2, 2, 5, 1, '100000.00');
 
 -- --------------------------------------------------------
 
@@ -80,14 +78,14 @@ INSERT INTO `order_items` (`id`, `order_id`, `variant_id`, `qty`, `subtotal`) VA
 
 CREATE TABLE `products` (
   `id` int NOT NULL,
-  `nama_produk` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `deskripsi` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `kategori` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `tipe` enum('ready_stock','pre_order') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_produk` varchar(150) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `deskripsi` text COLLATE utf8mb4_unicode_ci,
+  `kategori` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `tipe` enum('ready_stock','pre_order') COLLATE utf8mb4_unicode_ci NOT NULL,
   `harga` decimal(12,2) NOT NULL,
   `target_kuota_po` int DEFAULT '0',
   `tgl_tutup_po` date DEFAULT NULL,
-  `foto` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL
+  `foto` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -95,9 +93,9 @@ CREATE TABLE `products` (
 --
 
 INSERT INTO `products` (`id`, `nama_produk`, `deskripsi`, `kategori`, `tipe`, `harga`, `target_kuota_po`, `tgl_tutup_po`, `foto`) VALUES
-(1, 'PDH Angkatan FIK 2026', 'Bahan American Drill kuat, anti kusut, potongan rapih', 'Apparel', 'pre_order', '200000.00', 100, '2027-01-31', 'PROD_1796821436_557.jpeg'),
-(2, 'Lanyard & Card Holder Kampus', 'Bahan tisu lembut printing 2 sisi', 'Aksesoris', 'ready_stock', '25000.00', 0, NULL, 'PROD_1796821501_850.jpeg'),
-(3, 'Kaos Angkatan FIK 2026', 'Bahan Cotton Combed 30s lembut & adem', 'Pakaian', 'pre_order', '100000.00', 50, '2027-01-10', 'PROD_1796820724_558.jpeg');
+(1, 'PDH Angkatan FIK 2026', 'Bahan American Drill kuat, anti kusut, potongan rapih', 'Apparel', 'pre_order', '200000.00', 100, '2027-01-31', 'PROD_1797871500_edd4e540.jpg'),
+(2, 'Lanyard & Card Holder Kampus', 'Bahan tisu lembut printing 2 sisi', 'Aksesoris', 'ready_stock', '25000.00', 0, NULL, 'PROD_1797871476_30858559.jpg'),
+(3, 'Kaos Angkatan FIK 2026', 'Bahan Cotton Combed 30s lembut & adem', 'Pakaian', 'pre_order', '100000.00', 100, '2027-01-21', 'PROD_1797871440_9c92dc96.jpg');
 
 -- --------------------------------------------------------
 
@@ -108,7 +106,7 @@ INSERT INTO `products` (`id`, `nama_produk`, `deskripsi`, `kategori`, `tipe`, `h
 CREATE TABLE `product_variants` (
   `id` int NOT NULL,
   `product_id` int NOT NULL,
-  `ukuran` varchar(15) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `ukuran` varchar(15) COLLATE utf8mb4_unicode_ci NOT NULL,
   `stok` int DEFAULT '0',
   `kuota_terkumpul` int DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -118,19 +116,17 @@ CREATE TABLE `product_variants` (
 --
 
 INSERT INTO `product_variants` (`id`, `product_id`, `ukuran`, `stok`, `kuota_terkumpul`) VALUES
-(1, 1, 'M', 0, 0),
-(2, 1, 'L', 0, 0),
-(3, 1, 'XL', 0, 0),
-(4, 2, 'All Size', 48, 0),
-(5, 3, 'M', 0, 0),
-(6, 3, 'L', 0, 2),
-(7, 3, 'XS', 0, 0),
-(8, 3, 'S', 0, 0),
-(9, 3, 'XL', 0, 0),
-(10, 3, 'XLL', 0, 0),
-(11, 1, 'S', 0, 0),
-(12, 1, 'XS', 0, 0),
-(13, 1, 'XXL', 0, 0);
+(1, 1, 'M', 10, 12),
+(2, 1, 'L', 10, 15),
+(3, 1, 'XL', 10, 2),
+(4, 2, 'All Size', 50, 0),
+(5, 3, 'M', 10, 1),
+(6, 3, 'XXL', 10, 0),
+(7, 3, 'L', 10, 0),
+(8, 3, 'XL', 10, 0),
+(9, 3, 'S', 10, 0),
+(10, 1, 'XXL', 10, 0),
+(11, 1, 'S', 10, 0);
 
 -- --------------------------------------------------------
 
@@ -140,13 +136,13 @@ INSERT INTO `product_variants` (`id`, `product_id`, `ukuran`, `stok`, `kuota_ter
 
 CREATE TABLE `users` (
   `id` int NOT NULL,
-  `nama_lengkap` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nim` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `no_wa` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `role` enum('mahasiswa','admin') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'mahasiswa',
-  `foto` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL
+  `nama_lengkap` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nim` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `no_wa` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `role` enum('mahasiswa','admin') COLLATE utf8mb4_unicode_ci DEFAULT 'mahasiswa',
+  `foto` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
@@ -154,11 +150,9 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `nama_lengkap`, `nim`, `email`, `no_wa`, `password`, `role`, `foto`) VALUES
-(1, 'Admin BEM Merch', '00000000', 'admin@campus.ac.id', '081298870653', '$2y$10$cu9kg4wAOk.eZg3hmlarFeR5Pv0TDxBwUaHN3l7tsl90UMN4c7h46', 'admin', 'AVATAR_1_1797674335.jpg'),
-(2, 'Budi Santoso', '2201020304', 'budi@student.ac.id', '081200000002', '$2y$10$cu9kg4wAOk.eZg3hmlarFeR5Pv0TDxBwUaHN3l7tsl90UMN4c7h46', 'mahasiswa', NULL),
-(8, 'Afwan Algifari', '24616255204568', 'afwan@campus.ac.id', '085741456688', '$2y$10$Zit5V62NppLFGS6ksHb3Yea7qTjws7RCzbQhmSghLBWe5m.PBuLvG', 'mahasiswa', NULL),
-(9, 'zahra tyas', '23416255206589', 'zahra@campus.ac.id', '081261253211', '$2y$10$N8DQ./t9OawxMfMAHzVq.OT.g/pjfB/VtgMoVFUpnwuhVdHlWIIva', 'mahasiswa', NULL),
-(10, 'Rama Alfarizi', '24416255101010', 'rama@campus.ac.id', '085770281016', '$2y$10$DyN3f4oBVXaS.L0k18he4ekKnvZ2oALsQbQ9CxiwKokW2Ymvpyx56', 'mahasiswa', NULL);
+(1, 'Admin BEM Merch', '00000000', 'admin@campus.ac.id', '081200000001', '$2y$10$8Xp6z90/5hCBZR2SXQOugONlyxp4uE0IufODykuW8h0xMDp5gK6nG', 'admin', NULL),
+(2, 'Budi Santoso', '2201020304', 'budi@student.ac.id', '081200000002', '$2y$10$8Xp6z90/5hCBZR2SXQOugONlyxp4uE0IufODykuW8h0xMDp5gK6nG', 'mahasiswa', NULL),
+(3, 'Afwan Alfarizi', '24416255301026', 'afwan@campus.ac.id', '085770244654', '$2y$10$WdTHQJj005z6HQQNWlM6B.edaQ63Wmyuwiz9DIBe37cwmCYD0Wl.G', 'mahasiswa', NULL);
 
 --
 -- Indexes for dumped tables
@@ -170,6 +164,8 @@ INSERT INTO `users` (`id`, `nama_lengkap`, `nim`, `email`, `no_wa`, `password`, 
 ALTER TABLE `orders`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `kode_order` (`kode_order`),
+  ADD KEY `idx_status_bayar` (`status_bayar`),
+  ADD KEY `idx_status_pesanan` (`status_pesanan`),
   ADD KEY `user_id` (`user_id`);
 
 --
@@ -198,6 +194,7 @@ ALTER TABLE `product_variants`
 --
 ALTER TABLE `users`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `nim` (`nim`),
   ADD UNIQUE KEY `email` (`email`);
 
 --
@@ -208,13 +205,13 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `orders`
 --
 ALTER TABLE `orders`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `order_items`
 --
 ALTER TABLE `order_items`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `products`
@@ -226,13 +223,13 @@ ALTER TABLE `products`
 -- AUTO_INCREMENT for table `product_variants`
 --
 ALTER TABLE `product_variants`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- Constraints for dumped tables
