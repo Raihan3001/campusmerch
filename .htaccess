@@ -1,0 +1,22 @@
+# Matikan daftar direktori agar isi folder tidak bisa diintip pengunjung
+Options -Indexes
+
+# Set file utama
+DirectoryIndex index.php
+
+#Blokir akses langsung ke file sensitif (.sql, .log, .ini, .env, dll.)
+<FilesMatch "\.(sql|log|ini|env|bak|git)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Blokir akses langsung ke folder config, models, dan controllers lewat browser
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|models|controllers|database)(/|$) - [F,L,NC]
+</IfModule>

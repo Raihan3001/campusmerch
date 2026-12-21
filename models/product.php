@@ -8,15 +8,22 @@ class Product extends BaseModel {
     // [PBO - ENCAPSULATION] Override nama tabel khusus untuk model Product
     protected string $table = 'products';
 
-    // Mengambil seluruh daftar produk beserta total kuota PO yang terkumpul
+    // Mengambil seluruh daftar produk beserta total kuota PO secara dinamis dari pesanan Lunas
     public function getCatalog(string $tipe = ''): array {
-        $sql = "SELECT p.*, COALESCE(SUM(pv.kuota_terkumpul), 0) AS kuota_terkumpul
-                FROM {$this->table} p
-                LEFT JOIN product_variants pv ON p.id = pv.product_id ";
+        $sql = "SELECT p.*,
+                       COALESCE((
+                           SELECT SUM(oi.qty)
+                           FROM order_items oi
+                           INNER JOIN product_variants pv ON pv.id = oi.variant_id
+                           INNER JOIN orders o ON o.id = oi.order_id
+                           WHERE pv.product_id = p.id
+                             AND o.status_bayar = 'Lunas'
+                       ), 0) AS kuota_terkumpul
+                FROM {$this->table} p ";
         if ($tipe !== '') {
             $sql .= "WHERE p.tipe = :tipe ";
         }
-        $sql .= "GROUP BY p.id ORDER BY p.id DESC";
+        $sql .= "ORDER BY p.id DESC";
 
         $stmt = $this->conn->prepare($sql);
         if ($tipe !== '') {
@@ -91,8 +98,21 @@ class Product extends BaseModel {
         return $stmt->fetch() ?: null;
     }
 
+    // Kuota per varian juga dihitung dinamis dari pesanan Lunas
     public function getVariants(int $productId): array {
-        $stmt = $this->conn->prepare("SELECT * FROM product_variants WHERE product_id = :pid ORDER BY id ASC");
+        $stmt = $this->conn->prepare("
+            SELECT pv.*,
+                   COALESCE((
+                       SELECT SUM(oi.qty)
+                       FROM order_items oi
+                       INNER JOIN orders o ON o.id = oi.order_id
+                       WHERE oi.variant_id = pv.id
+                         AND o.status_bayar = 'Lunas'
+                   ), 0) AS kuota_terkumpul
+            FROM product_variants pv
+            WHERE pv.product_id = :pid
+            ORDER BY pv.id ASC
+        ");
         $stmt->execute([':pid' => $productId]);
         return $stmt->fetchAll();
     }

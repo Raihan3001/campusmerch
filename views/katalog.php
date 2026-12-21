@@ -29,8 +29,10 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
 
 <?php if ($page === 'dashboard'): ?>
     <div class="page-header">
-        <h2>Dashboard Mahasiswa</h2>
-        <p>Ringkasan katalog merchandise kampus, status pre-order, dan transaksi Anda</p>
+        <h2><?= $user ? 'Dashboard Mahasiswa' : 'Beranda CampusMerch' ?></h2>
+        <p><?= $user
+            ? 'Ringkasan katalog merchandise kampus, status pre-order, dan transaksi Anda'
+            : 'Pusat informasi penjualan dan pre-order merchandise resmi kampus' ?></p>
     </div>
 
     <div class="stats-grid">
@@ -39,7 +41,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
             <div class="stat-info">
                 <span class="label">Pre-Order Dibuka</span>
                 <strong><?= count($poOnly) ?></strong>
-                <small class="text-green">&uarr; Kloter aktif</small>
+                <small class="text-green">&uarr; <?= count($poOnly) ?> kloter aktif</small>
             </div>
         </div>
 
@@ -57,7 +59,9 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
             <div class="stat-info">
                 <span class="label">Total Transaksi Lunas</span>
                 <strong>Rp <?= number_format($totalBelanja, 0, ',', '.') ?></strong>
-                <small class="text-green">+<?= count($myOrders) ?> total order</small>
+                <small class="text-green">
+                    <?= count($myOrders) > 0 ? '+' . count($myOrders) . ' total order' : '0 total order' ?>
+                </small>
             </div>
         </div>
 
@@ -104,17 +108,26 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                     </thead>
                     <tbody>
                         <?php if (!$user): ?>
-                            <tr><td colspan="3" class="text-muted" style="text-align:center;">Silakan login untuk melihat riwayat pesanan Anda.</td></tr>
+                            <tr>
+                                <td colspan="3" class="text-muted" style="text-align:center; padding: 24px 12px;">
+                                    <p style="margin-bottom: 10px;">Silakan login untuk melihat riwayat pesanan Anda.</p>
+                                    <a href="index.php?page=auth" class="btn btn-primary btn-sm">Login Sekarang</a>
+                                </td>
+                            </tr>
                         <?php elseif (empty($myOrders)): ?>
                             <tr><td colspan="3" class="text-muted" style="text-align:center;">Belum ada transaksi pesanan.</td></tr>
                         <?php else: ?>
-                            <?php foreach (array_slice($myOrders, 0, 4) as $o): ?>
+                            <?php foreach (array_slice($myOrders, 0, 4) as $o):
+                                $statusBadge = in_array($o['status_pesanan'], ['Dibatalkan', 'dibatalkan', 'ditolak'], true)
+                                    ? 'badge-danger'
+                                    : ($o['status_pesanan'] === 'Selesai' ? 'badge-ready' : 'badge-info');
+                            ?>
                             <tr>
                                 <td>
                                     <b style="color:#fff;"><?= $e($o['kode_order']) ?></b><br>
                                     <small class="text-muted"><?= $e($o['rincian_item']) ?></small>
                                 </td>
-                                <td><span class="badge badge-info">&bull; <?= $e($o['status_pesanan']) ?></span></td>
+                                <td><span class="badge <?= $statusBadge ?>">&bull; <?= $e($o['status_pesanan']) ?></span></td>
                                 <td><b>Rp <?= number_format($o['total_harga'], 0, ',', '.') ?></b></td>
                             </tr>
                             <?php endforeach; ?>
@@ -139,12 +152,17 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                 <?php foreach ($poOnly as $poItem):
                     $pct = ($poItem['target_kuota_po'] > 0) ? min(100, round(($poItem['kuota_terkumpul'] / $poItem['target_kuota_po']) * 100)) : 0;
                 ?>
-                <div class="feed-item">
-                    <div>
-                        <div class="feed-title"><?= $e($poItem['nama_produk']) ?></div>
-                        <div class="feed-sub">Terkumpul <?= (int)$poItem['kuota_terkumpul'] ?> dari <?= (int)$poItem['target_kuota_po'] ?> pcs &bull; Tutup: <?= $e($poItem['tgl_tutup_po']) ?></div>
+                <div class="feed-item" style="display: block;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                        <div>
+                            <div class="feed-title"><?= $e($poItem['nama_produk']) ?></div>
+                            <div class="feed-sub">Terkumpul <?= (int)$poItem['kuota_terkumpul'] ?> dari <?= (int)$poItem['target_kuota_po'] ?> pcs &bull; Tutup: <?= $e($poItem['tgl_tutup_po']) ?></div>
+                        </div>
+                        <span class="badge badge-po">&bull; <?= $pct ?>%</span>
                     </div>
-                    <span class="badge badge-po">&bull; <?= $pct ?>%</span>
+                    <div class="progress-bar-bg" style="margin-top: 8px; height: 6px;">
+                        <div class="progress-bar-fill" style="width: <?= $pct ?>%;"></div>
+                    </div>
                 </div>
                 <?php endforeach; ?>
             </div>
@@ -236,7 +254,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
 
                 <div style="margin-top: auto;">
                     <?php if ($user && $user['role'] === 'mahasiswa'): ?>
-                        <form method="POST" style="border-top: 1px solid #24324d; padding-top: 14px;">
+                        <form method="POST" style="border-top: 1px solid #24324d; padding-top: 14px;" onsubmit="const btns = this.querySelectorAll('button[type=submit]'); setTimeout(() => btns.forEach(b => b.disabled = true), 0);">
                             <div class="form-row">
                                 <div class="form-col">
                                     <label class="form-label">Varian Ukuran</label>
@@ -396,7 +414,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                         </tbody>
                     </table>
                 </div>
-                <form method="POST" class="form-row">
+                <form method="POST" class="form-row" onsubmit="const btn = this.querySelector('button[type=submit]'); if (btn) setTimeout(() => btn.disabled = true, 0);">
                     <input type="hidden" name="action" value="checkout_cart">
                     <div class="form-col">
                         <select name="metode_ambil">
@@ -454,21 +472,34 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
                         <?php if (empty($myOrders)): ?>
                             <tr><td colspan="6" class="text-muted" style="text-align:center;">Belum ada transaksi pesanan.</td></tr>
                         <?php endif; ?>
-                        <?php foreach ($myOrders as $o): ?>
+                        <?php foreach ($myOrders as $o):
+                            $statusBadge = in_array($o['status_pesanan'], ['Dibatalkan', 'dibatalkan', 'ditolak'], true)
+                                ? 'badge-danger'
+                                : ($o['status_pesanan'] === 'Selesai' ? 'badge-ready' : 'badge-info');
+                        ?>
                         <tr>
                             <td><b style="color:#fff;"><?= $e($o['kode_order']) ?></b></td>
                             <td><?= $e($o['rincian_item']) ?></td>
                             <td><small class="text-muted"><?= $o['metode_ambil'] === 'ambil_kampus' ? 'Ambil di Kampus' : 'Kirim Kurir' ?></small></td>
                             <td><b>Rp <?= number_format($o['total_harga'], 0, ',', '.') ?></b></td>
-                            <td><span class="badge badge-info">&bull; <?= $e($o['status_pesanan']) ?></span></td>
+                            <td><span class="badge <?= $statusBadge ?>">&bull; <?= $e($o['status_pesanan']) ?></span></td>
                             <td>
-                                <?php if ($o['status_bayar'] === 'BelumBayar' || $o['status_bayar'] === 'Ditolak'): ?>
-                                    <form method="POST" enctype="multipart/form-data" class="inline-form">
-                                        <input type="hidden" name="action" value="upload_bukti">
-                                        <input type="hidden" name="kode_order" value="<?= $e($o['kode_order']) ?>">
-                                        <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.webp,.pdf" style="max-width:170px;" required>
-                                        <button type="submit" class="btn btn-success btn-sm">Upload</button>
-                                    </form>
+                                <?php if ($o['status_bayar'] === 'BelumBayar' || $o['status_bayar'] === 'Ditolak' || $o['status_bayar'] === 'menunggu_bayar'): ?>
+                                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                        <form method="POST" enctype="multipart/form-data" class="inline-form">
+                                            <input type="hidden" name="action" value="upload_bukti">
+                                            <input type="hidden" name="kode_order" value="<?= $e($o['kode_order']) ?>">
+                                            <input type="file" name="bukti_bayar" accept=".jpg,.jpeg,.png,.webp,.pdf" style="max-width:170px;" required>
+                                            <button type="submit" class="btn btn-success btn-sm">Upload</button>
+                                        </form>
+                                        <?php if ($o['status_pesanan'] === 'MenungguPembayaran' || $o['status_pesanan'] === 'menunggu_bayar'): ?>
+                                            <form method="POST" action="index.php?page=pesanan" style="display:inline;" onsubmit="return confirm('Yakin ingin membatalkan pesanan ini?');">
+                                                <input type="hidden" name="action" value="cancel_order">
+                                                <input type="hidden" name="order_id" value="<?= (int)$o['id'] ?>">
+                                                <button type="submit" class="btn btn-danger btn-sm">Batalkan</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
                                 <?php elseif ($o['status_pesanan'] === 'SiapDiambilDikirim'): ?>
                                     <form method="POST">
                                         <input type="hidden" name="action" value="terima_barang">

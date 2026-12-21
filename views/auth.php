@@ -47,6 +47,16 @@ $mode = $_GET['mode'] ?? 'login';
         border-color: #3b82f6;
         box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
     }
+    /* Cegah kotak berubah jadi putih saat browser memaksa autofill */
+    .auth-input:-webkit-autofill,
+    .auth-input:-webkit-autofill:hover,
+    .auth-input:-webkit-autofill:focus,
+    .auth-input:-webkit-autofill:active {
+        -webkit-box-shadow: 0 0 0 1000px #0b1120 inset !important;
+        -webkit-text-fill-color: #f8fafc !important;
+        caret-color: #f8fafc;
+        transition: background-color 5000s ease-in-out 0s;
+    }
     .password-wrapper {
         position: relative;
         display: flex;
@@ -97,6 +107,7 @@ $mode = $_GET['mode'] ?? 'login';
         color: #3b82f6;
         font-weight: 600;
         text-decoration: none;
+        cursor: pointer;
     }
     .auth-switch a:hover {
         text-decoration: underline;
@@ -108,25 +119,23 @@ $mode = $_GET['mode'] ?? 'login';
     <div id="loginBox" class="auth-card" style="display: <?= $mode === 'register' ? 'none' : 'block' ?>;">
         <div class="auth-header">Login Akun</div>
 
-        <form method="POST" action="index.php?page=auth">
+        <form method="POST" action="index.php?page=auth" autocomplete="off">
             <input type="hidden" name="action" value="login">
 
             <div class="auth-group">
                 <label for="loginEmail">Email Kampus</label>
-                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="nama@campus.ac.id" required>
+                <input type="email" id="loginEmail" name="email" class="auth-input" placeholder="nama@campus.ac.id" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
             </div>
 
             <div class="auth-group">
                 <label for="loginPassword">Password</label>
                 <div class="password-wrapper">
-                    <input type="password" id="loginPassword" name="password" class="auth-input" placeholder="Masukkan password" required>
+                    <input type="password" id="loginPassword" name="password" class="auth-input" placeholder="Masukkan password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
                     <button type="button" class="toggle-password-btn" onclick="togglePassword('loginPassword', this)" title="Lihat / Sembunyikan Password" aria-label="Lihat Password">
-                        <!-- Ikon Mata Terbuka -->
                         <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
                             <circle cx="12" cy="12" r="3"></circle>
                         </svg>
-                        <!-- Ikon Mata Dicoret (Tersembunyi Awal) -->
                         <svg class="icon-eye-off" style="display:none;" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
                             <line x1="1" y1="1" x2="23" y2="23"></line>
@@ -139,7 +148,7 @@ $mode = $_GET['mode'] ?? 'login';
         </form>
 
         <div class="auth-switch">
-            Belum punya akun? <a href="javascript:void(0)" onclick="switchAuth('register')">Daftar dulu di sini</a>
+            Belum punya akun? <a href="index.php?page=auth&mode=register">Daftar dulu di sini</a>
         </div>
     </div>
 
@@ -147,33 +156,33 @@ $mode = $_GET['mode'] ?? 'login';
     <div id="registerBox" class="auth-card" style="display: <?= $mode === 'register' ? 'block' : 'none' ?>;">
         <div class="auth-header">Daftar Akun Mahasiswa</div>
 
-        <form method="POST" action="index.php?page=auth">
+        <form method="POST" action="index.php?page=auth" autocomplete="off">
             <input type="hidden" name="action" value="register">
 
             <div class="auth-group">
                 <label for="regNama">Nama Lengkap</label>
-                <input type="text" id="regNama" name="nama_lengkap" class="auth-input" placeholder="Contoh: Budi Santoso" required>
+                <input type="text" id="regNama" name="nama_lengkap" class="auth-input" placeholder="Contoh: Budi Santoso" autocomplete="off" required>
             </div>
 
             <div class="auth-group">
                 <label for="regNim">NIM</label>
-                <input type="text" id="regNim" name="nim" class="auth-input" placeholder="Contoh: 202301001" required>
+                <input type="text" id="regNim" name="nim" class="auth-input" placeholder="Contoh: 202301001" autocomplete="off" required>
             </div>
 
             <div class="auth-group">
                 <label for="regEmail">Email Kampus</label>
-                <input type="email" id="regEmail" name="email" class="auth-input" placeholder="nama@campus.ac.id" required>
+                <input type="email" id="regEmail" name="email" class="auth-input" placeholder="nama@campus.ac.id" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" required>
             </div>
 
             <div class="auth-group">
                 <label for="regWa">Nomor WhatsApp</label>
-                <input type="text" id="regWa" name="no_wa" class="auth-input" placeholder="Contoh: 081234567890" required>
+                <input type="text" id="regWa" name="no_wa" class="auth-input" placeholder="Contoh: 081234567890" autocomplete="off" required>
             </div>
 
             <div class="auth-group">
                 <label for="regPassword">Password</label>
                 <div class="password-wrapper">
-                    <input type="password" id="regPassword" name="password" class="auth-input" placeholder="Buat password akun" required>
+                    <input type="password" id="regPassword" name="password" class="auth-input" placeholder="Buat password akun" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" required>
                     <button type="button" class="toggle-password-btn" onclick="togglePassword('regPassword', this)" title="Lihat / Sembunyikan Password" aria-label="Lihat Password">
                         <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -191,7 +200,7 @@ $mode = $_GET['mode'] ?? 'login';
         </form>
 
         <div class="auth-switch">
-            Sudah punya akun? <a href="javascript:void(0)" onclick="switchAuth('login')">Login di sini</a>
+            Sudah punya akun? <a href="index.php?page=auth&mode=login">Login di sini</a>
         </div>
     </div>
 </div>
@@ -211,10 +220,5 @@ function togglePassword(inputId, btn) {
         eyeOpen.style.display = 'block';
         eyeOff.style.display = 'none';
     }
-}
-
-function switchAuth(target) {
-    document.getElementById('loginBox').style.display = target === 'login' ? 'block' : 'none';
-    document.getElementById('registerBox').style.display = target === 'register' ? 'block' : 'none';
 }
 </script>

@@ -61,7 +61,7 @@ class OrderController {
             return $this->userModel->register($_POST);
         }
 
-        // 2. Aksi Mahasiswa / Pengguna (Keranjang, Checkout, Upload Bukti, Konfirmasi Terima, Profil)
+        // 2. Aksi Mahasiswa / Pengguna (Keranjang, Checkout, Upload Bukti, Batal, Konfirmasi Terima, Profil)
         if ($action === 'add_to_cart' && $user) {
             $vid = (int)($_POST['variant_id'] ?? 0);
             $qty = max(1, (int)($_POST['qty'] ?? 1));
@@ -119,7 +119,21 @@ class OrderController {
             if ($kodeOrder === '') {
                 return ['status' => false, 'message' => 'Kode order tidak valid.'];
             }
-            return $this->orderModel->uploadBuktiBayar($kodeOrder, $_FILES['bukti_bayar'] ?? []);
+            return $this->orderModel->uploadBuktiBayar($kodeOrder, $_FILES['bukti_bayar'] ?? [], (int)$user['id']);
+        }
+
+        if ($action === 'cancel_order' && $user) {
+            $orderId = (int)($_POST['order_id'] ?? 0);
+            if ($orderId <= 0) {
+                return ['status' => false, 'message' => 'ID pesanan tidak valid.'];
+            }
+            $ok = $this->orderModel->cancelOrder($orderId, (int)$user['id']);
+            return [
+                'status'  => $ok,
+                'message' => $ok
+                    ? 'Pesanan berhasil dibatalkan. Kuota & stok telah dikembalikan.'
+                    : 'Pesanan gagal dibatalkan atau sudah diproses.'
+            ];
         }
 
         if ($action === 'terima_barang' && $user) {
@@ -127,7 +141,7 @@ class OrderController {
             if ($orderId <= 0) {
                 return ['status' => false, 'message' => 'ID pesanan tidak valid.'];
             }
-            $ok = $this->orderModel->updateStatusPesanan($orderId, 'Selesai');
+            $ok = $this->orderModel->updateStatusPesanan($orderId, 'Selesai', (int)$user['id']);
             return ['status' => $ok, 'message' => $ok ? 'Terima kasih! Pesanan telah dikonfirmasi selesai.' : 'Gagal memperbarui status.'];
         }
 

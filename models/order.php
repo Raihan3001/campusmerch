@@ -143,6 +143,81 @@ class Order extends BaseModel {
         }
     }
 
+    // [PBO - TRANSACTIONAL BEHAVIOR] Membatalkan pesanan milik user, kembalikan stok/kuota, lalu hapus permanen
+    public function cancelOrder(int $orderId, int $userId): bool {
+        try {
+            $this->conn->beginTransaction();
+
+            // Pastikan pesanan milik user ini dan masih menunggu pembayaran
+            if ($this->isSchemaV2) {
+                $stmtCheck = $this->conn->prepare("
+                    SELECT id FROM {$this->table}
+                    WHERE id = :oid AND user_id = :uid AND status = 'menunggu_bayar'
+                    FOR UPDATE
+                ");
+            } else {
+                $stmtCheck = $this->conn->prepare("
+                    SELECT id FROM {$this->table}
+                    WHERE id = :oid AND user_id = :uid AND status_pesanan = 'MenungguPembayaran'
+                    FOR UPDATE
+                ");
+            }
+            $stmtCheck->execute([':oid' => $orderId, ':uid' => $userId]);
+            if (!$stmtCheck->fetch()) {
+                $this->conn->rollBack();
+                return false;
+            }
+
+            // Ambil item pesanan untuk mengembalikan stok / kuota
+            $stmtItems = $this->conn->prepare("
+                SELECT oi.variant_id, oi.qty, p.tipe
+                FROM order_items oi
+                JOIN product_variants pv ON oi.variant_id = pv.id
+                JOIN products p ON pv.product_id = p.id
+                WHERE oi.order_id = :oid
+            ");
+            $stmtItems->execute([':oid' => $orderId]);
+            $items = $stmtItems->fetchAll();
+
+            $stmtRestoreStok = $this->conn->prepare("
+                UPDATE product_variants SET stok = stok + :qty WHERE id = :vid
+            ");
+            $stmtRestoreKuota = $this->conn->prepare("
+                UPDATE product_variants SET kuota_terkumpul = GREATEST(0, kuota_terkumpul - :qty) WHERE id = :vid
+            ");
+
+            foreach ($items as $item) {
+                if ($item['tipe'] === 'ready_stock') {
+                    $stmtRestoreStok->execute([
+                        ':qty' => (int)$item['qty'],
+                        ':vid' => (int)$item['variant_id']
+                    ]);
+                } else {
+                    $stmtRestoreKuota->execute([
+                        ':qty' => (int)$item['qty'],
+                        ':vid' => (int)$item['variant_id']
+                    ]);
+                }
+            }
+
+            // Hapus item pesanan terlebih dahulu agar tidak kena error foreign key
+            $this->conn->prepare("DELETE FROM order_items WHERE order_id = :oid")
+                       ->execute([':oid' => $orderId]);
+
+            // Hapus pesanan utama dari tabel orders
+            $this->conn->prepare("DELETE FROM {$this->table} WHERE id = :oid AND user_id = :uid")
+                       ->execute([':oid' => $orderId, ':uid' => $userId]);
+
+            $this->conn->commit();
+            return true;
+        } catch (Exception $e) {
+            if ($this->conn->inTransaction()) {
+                $this->conn->rollBack();
+            }
+            return false;
+        }
+    }
+
     // Mengambil daftar pesanan (otomatis menyesuaikan kedua versi kolom)
     public function getOrders(?int $userId = null): array {
         $alias = $this->isSchemaV2

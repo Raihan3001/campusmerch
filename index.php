@@ -12,7 +12,27 @@ if (isset($_GET['logout'])) {
 }
 
 $controller = new OrderController();
-$flash = $controller->handleRequest();
+
+// Pola Post-Redirect-Get (PRG) agar refresh (F5) tidak mengirim ulang order/form POST
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $flash = $controller->handleRequest();
+    if ($flash) {
+        $_SESSION['flash'] = $flash;
+    }
+
+    if (isset($flash['kode_order'])) {
+        header("Location: index.php?page=pesanan");
+    } else {
+        $redirect = $_SERVER['REQUEST_URI'] ?? 'index.php';
+        header("Location: " . $redirect);
+    }
+    exit;
+}
+
+// Tetap jalankan untuk aksi GET (misalnya hapus item keranjang)
+$getFlash = $controller->handleRequest();
+$flash = $getFlash ?: ($_SESSION['flash'] ?? null);
+unset($_SESSION['flash']);
 
 $productModel = new Product();
 $orderModel = new Order();
@@ -34,7 +54,7 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CampusMerch - Sistem Penjualan & Pre-Order Kampus</title>
-    <link rel="stylesheet" href="assets/style.css?v=6">
+    <link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 
@@ -90,15 +110,17 @@ $e = fn($val): string => htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF
         </div>
 
         <div class="sidebar-footer">
-            <div class="sidebar-illustration">
-                <strong style="color:#93c5fd; display:block; margin-bottom:4px;">BEM & Store Kampus</strong>
-                Sistem Pre-Order & Penjualan Merchandise Resmi
+            <div class="sidebar-illustration" style="line-height: 1.5;">
+                <strong style="color:#93c5fd; display:block; margin-bottom:4px;">BEM &amp; Store Kampus</strong>
+                Sistem Pre-Order &amp; Penjualan Merchandise Resmi<br>
+                <small style="color:#94a3b8; display:block; margin-top:6px;">
+                    Sekretariat: Sen&ndash;Jum, 09.00&ndash;16.00<br>
+                    WA Admin: 0857-7028-4045
+                </small>
             </div>
 
             <?php if ($user): ?>
                 <a href="index.php?logout=1" class="btn btn-outline btn-block btn-sm">&#10162; Logout</a>
-            <?php else: ?>
-                <a href="index.php?page=auth" class="btn btn-primary btn-block btn-sm">Login / Daftar</a>
             <?php endif; ?>
         </div>
     </aside>
