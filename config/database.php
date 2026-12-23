@@ -15,7 +15,7 @@ class Database {
 
         $this->app_env  = $_ENV['APP_ENV'] ?? 'local';
         $this->host     = $_ENV['DB_HOST'] ?? 'localhost';
-        $this->db_name  = $_ENV['DB_NAME'] ?? 'campus_merch';
+        $this->db_name  = $_ENV['DB_NAME'] ?? 'db_campusmerch';
         $this->username = $_ENV['DB_USER'] ?? 'root';
         $this->password = $_ENV['DB_PASS'] ?? '';
     }

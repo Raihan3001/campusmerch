@@ -27,7 +27,7 @@
 
 2. **Import database:**
    - Nyalakan Laragon (**Start All**) atau XAMPP (Apache & MySQL).
-   - Buka **HeidiSQL** atau **phpMyAdmin**, buat database baru sesuai konfigurasi database, lalu *import* file **`database/campus_merch.sql`**.
+   - Buka **HeidiSQL** atau **phpMyAdmin**, buat database baru sesuai konfigurasi database, lalu *import* file **`database/db_campusmerch.sql`**.
 
 3. **Cek folder aset & unggahan:**
    Pastikan folder dan file berikut tersedia serta memiliki izin tulis (*write permission*):
